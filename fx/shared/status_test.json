@@ -1,0 +1,22 @@
+{
+  "memory_mb": 156.75,
+  "hitch_ms": 45,
+  "players_online": 12,
+  "timestamp": "2025-07-25T15:30:45Z",
+  "profiler_dumped": false,
+  "server_id": "Test FXServer - SpikeGuard Demo",
+  "uptime_seconds": 3600,
+  "consecutive_hitches": 0,
+  "performance_state": {
+    "memory_critical": false,
+    "memory_warning": false,
+    "hitch_critical": false,
+    "hitch_warning": false
+  },
+  "server_info": {
+    "max_clients": 64,
+    "endpoint": "127.0.0.1:30120",
+    "version": "FXServer-master SERVER v1.0.0.6683 win32",
+    "resource_count": 25
+  }
+}

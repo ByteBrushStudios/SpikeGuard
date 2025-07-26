@@ -1,0 +1,37 @@
+{
+  "discord": {
+    "token": "YOUR_BOT_TOKEN_HERE",
+    "clientId": "YOUR_CLIENT_ID_HERE",
+    "guildId": "YOUR_GUILD_ID_HERE",
+    "channelId": "YOUR_CHANNEL_ID_HERE"
+  },
+  "monitoring": {
+    "statusFile": "../shared/status.json",
+    "checkInterval": 2000,
+    "cooldownTime": 60000
+  },
+  "thresholds": {
+    "memory": {
+      "warning": 600,
+      "critical": 1000
+    },
+    "hitch": {
+      "warning": 200,
+      "critical": 500
+    }
+  },
+  "alerts": {
+    "enabled": true,
+    "mentionRole": null,
+    "embedColors": {
+      "warning": "#FFA500",
+      "critical": "#FF0000",
+      "info": "#00FF00"
+    }
+  },
+  "logging": {
+    "enabled": true,
+    "level": "info",
+    "logDir": "../logs/"
+  }
+}

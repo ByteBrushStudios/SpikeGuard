@@ -1,0 +1,115 @@
+name: 📚 Documentation Issue
+description: Report issues with documentation, guides, or examples
+title: "[DOCS] "
+labels: ["documentation", "good first issue"]
+assignees: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Help us improve SpikeGuard's documentation! Whether it's unclear instructions, missing examples, or outdated information, your feedback is valuable.
+
+  - type: dropdown
+    id: doc_type
+    attributes:
+      label: Documentation Type
+      description: What type of documentation needs improvement?
+      options:
+        - README.md
+        - Installation Guide
+        - Configuration Documentation
+        - API/Export Functions
+        - Code Comments
+        - Examples/Tutorials
+        - CHANGELOG
+        - CONTRIBUTING.md
+        - SECURITY.md
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: issue_type
+    attributes:
+      label: Issue Type
+      description: What kind of documentation issue is this?
+      options:
+        - Missing Information
+        - Incorrect/Outdated Information
+        - Unclear Instructions
+        - Broken Links
+        - Typos/Grammar
+        - Missing Examples
+        - Technical Errors
+        - Formatting Issues
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Issue Description
+      description: Describe the documentation problem
+      placeholder: |
+        Clearly describe what's wrong with the current documentation.
+        
+        Example: "The installation guide doesn't mention that you need to create the 'shared' directory manually on Windows servers."
+    validations:
+      required: true
+
+  - type: textarea
+    id: location
+    attributes:
+      label: Location/Section
+      description: Where exactly is this issue located?
+      placeholder: |
+        Please provide:
+        - Specific file name (e.g., README.md)
+        - Section heading (e.g., "## Quick Start Guide")
+        - Line numbers if applicable
+        - Direct link to the section if available
+    validations:
+      required: true
+
+  - type: textarea
+    id: current
+    attributes:
+      label: Current Documentation
+      description: Quote the problematic text or describe what's currently there
+      placeholder: |
+        Copy and paste the current text that needs to be changed, or describe what's missing.
+      render: markdown
+
+  - type: textarea
+    id: suggested
+    attributes:
+      label: Suggested Improvement
+      description: How should this be fixed or improved?
+      placeholder: |
+        Provide your suggested changes or additions.
+        
+        For text changes, show the proposed new wording.
+        For missing content, describe what should be added.
+      render: markdown
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional Context
+      description: Any other information that would help improve the documentation?
+      placeholder: |
+        - Why is this confusing or problematic?
+        - What were you trying to accomplish when you found this issue?
+        - Are there related documentation issues?
+        - Screenshots showing the problem (if applicable)
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution
+      description: Would you like to help fix this documentation issue?
+      options:
+        - label: I am willing to submit a pull request to fix this documentation
+        - label: I can help review proposed changes
+        - label: I can provide additional examples or use cases

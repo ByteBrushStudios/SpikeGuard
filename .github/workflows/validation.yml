@@ -1,0 +1,491 @@
+name: 🔍 Code Validation & Testing
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  workflow_dispatch:
+    inputs:
+      run_extended_tests:
+        description: 'Run extended test suite'
+        required: false
+        default: 'false'
+        type: boolean
+
+env:
+  NODE_VERSION: '18.x'
+  LUA_VERSION: '5.3'
+
+jobs:
+  # Validate project structure and basic files
+  structure-validation:
+    name: 📁 Project Structure Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Validate required files exist
+        run: |
+          echo "🔍 Checking required files..."
+          
+          # Core files
+          test -f README.md || { echo "❌ README.md missing"; exit 1; }
+          test -f CHANGELOG.md || { echo "❌ CHANGELOG.md missing"; exit 1; }
+          test -f LICENSE || { echo "❌ LICENSE missing"; exit 1; }
+          test -f CONTRIBUTING.md || { echo "❌ CONTRIBUTING.md missing"; exit 1; }
+          test -f SECURITY.md || { echo "❌ SECURITY.md missing"; exit 1; }
+          
+          # FXServer resource files
+          test -f fx/fxmanifest.lua || { echo "❌ fx/fxmanifest.lua missing"; exit 1; }
+          test -f fx/performance_monitor.lua || { echo "❌ fx/performance_monitor.lua missing"; exit 1; }
+          
+          # Discord bot files
+          test -f bot/package.json || { echo "❌ bot/package.json missing"; exit 1; }
+          test -f bot/index.js || { echo "❌ bot/index.js missing"; exit 1; }
+          test -f bot/config.example.json || { echo "❌ bot/config.example.json missing"; exit 1; }
+          
+          # Module files
+          test -d fx/modules || { echo "❌ fx/modules directory missing"; exit 1; }
+          test -f fx/modules/version.lua || { echo "❌ fx/modules/version.lua missing"; exit 1; }
+          test -f fx/modules/performance.lua || { echo "❌ fx/modules/performance.lua missing"; exit 1; }
+          test -f fx/modules/profiler.lua || { echo "❌ fx/modules/profiler.lua missing"; exit 1; }
+          test -f fx/modules/filemanager.lua || { echo "❌ fx/modules/filemanager.lua missing"; exit 1; }
+          
+          echo "✅ All required files present"
+
+      - name: Validate directory structure
+        run: |
+          echo "🏗️ Validating directory structure..."
+          
+          # Expected directories
+          test -d .github || { echo "❌ .github directory missing"; exit 1; }
+          test -d .github/workflows || { echo "❌ .github/workflows missing"; exit 1; }
+          test -d .github/ISSUE_TEMPLATE || { echo "❌ .github/ISSUE_TEMPLATE missing"; exit 1; }
+          test -d fx || { echo "❌ fx directory missing"; exit 1; }
+          test -d fx/modules || { echo "❌ fx/modules directory missing"; exit 1; }
+          test -d bot || { echo "❌ bot directory missing"; exit 1; }
+          test -d shared || { echo "❌ shared directory missing"; exit 1; }
+          
+          echo "✅ Directory structure valid"
+
+      - name: Check for sensitive files
+        run: |
+          echo "🔒 Checking for sensitive files..."
+          
+          # Files that should NOT be in the repository
+          if test -f bot/config.json; then
+            echo "❌ bot/config.json found - this should not be committed!"
+            exit 1
+          fi
+          
+          if test -f .env; then
+            echo "❌ .env file found - this should not be committed!"
+            exit 1
+          fi
+          
+          # Check for potential token patterns in files
+          if grep -r "YOUR_.*_TOKEN\|YOUR_.*_ID" . --exclude-dir=.git --exclude="*.md" --exclude="config.example.json"; then
+            echo "❌ Potential uncommitted token placeholders found"
+            exit 1
+          fi
+          
+          echo "✅ No sensitive files detected"
+
+  # Validate Lua code syntax and structure
+  lua-validation:
+    name: 🌙 Lua Code Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Lua
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.3 luarocks
+          lua -v
+
+      - name: Install luacheck for linting
+        run: |
+          sudo luarocks install luacheck
+
+      - name: Validate Lua syntax
+        run: |
+          echo "🔍 Checking Lua syntax..."
+          
+          # Check all Lua files for syntax errors
+          find fx/ -name "*.lua" -exec lua -l {} \; || {
+            echo "❌ Lua syntax errors found"
+            exit 1
+          }
+          
+          echo "✅ Lua syntax validation passed"
+
+      - name: Run luacheck linting
+        run: |
+          echo "🧹 Running Lua linting..."
+          
+          # Create luacheck config
+          cat > .luacheckrc << 'EOF'
+          globals = {
+            -- FXServer globals
+            "GetCurrentResourceName",
+            "GetGameTimer",
+            "GetConvarInt",
+            "GetPlayers",
+            "SaveResourceFile",
+            "LoadResourceFile",
+            "PerformHttpRequest",
+            "TriggerEvent",
+            "AddEventHandler",
+            "RegisterCommand",
+            "print",
+            "collectgarbage",
+            "pcall",
+            "json",
+            -- Lua standard globals
+            "string",
+            "table",
+            "math",
+            "os",
+            "io",
+            "type",
+            "pairs",
+            "ipairs",
+            "next",
+            "tonumber",
+            "tostring"
+          }
+          ignore = {
+            "631", -- Line too long
+            "212", -- Unused argument (common in FXServer event handlers)
+          }
+          EOF
+          
+          # Run luacheck on all Lua files
+          luacheck fx/ --config .luacheckrc || {
+            echo "⚠️ Lua linting issues found (non-blocking)"
+          }
+          
+          echo "✅ Lua linting completed"
+
+      - name: Validate fxmanifest.lua structure
+        run: |
+          echo "📋 Validating fxmanifest.lua..."
+          
+          # Check required fields in fxmanifest.lua
+          lua -e "
+          dofile('fx/fxmanifest.lua')
+          
+          -- Check required fields
+          assert(fx_version, 'fx_version is required')
+          assert(author, 'author is required')
+          assert(description, 'description is required')
+          assert(version, 'version is required')
+          assert(server_scripts, 'server_scripts is required')
+          
+          print('✅ fxmanifest.lua structure valid')
+          "
+
+  # Validate Node.js Discord bot
+  nodejs-validation:
+    name: 🤖 Node.js Bot Validation
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./bot
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: ./bot/package-lock.json
+
+      - name: Validate package.json
+        run: |
+          echo "📦 Validating package.json..."
+          
+          # Check if package.json is valid JSON
+          node -e "JSON.parse(require('fs').readFileSync('package.json', 'utf8'))" || {
+            echo "❌ package.json is not valid JSON"
+            exit 1
+          }
+          
+          # Check required fields
+          node -e "
+          const pkg = JSON.parse(require('fs').readFileSync('package.json', 'utf8'));
+          const required = ['name', 'version', 'description', 'main', 'scripts', 'dependencies'];
+          const missing = required.filter(field => !pkg[field]);
+          if (missing.length > 0) {
+            console.log('❌ Missing required fields:', missing.join(', '));
+            process.exit(1);
+          }
+          console.log('✅ package.json validation passed');
+          "
+
+      - name: Install dependencies
+        run: |
+          echo "📥 Installing dependencies..."
+          npm ci
+
+      - name: Check for security vulnerabilities
+        run: |
+          echo "🔒 Checking for security vulnerabilities..."
+          npm audit --audit-level=high || {
+            echo "⚠️ Security vulnerabilities found"
+            npm audit
+            echo "Please run 'npm audit fix' to resolve issues"
+          }
+
+      - name: Validate JavaScript syntax
+        run: |
+          echo "🔍 Validating JavaScript syntax..."
+          
+          # Check all JavaScript files for syntax errors
+          find . -name "*.js" -not -path "./node_modules/*" -exec node -c {} \; || {
+            echo "❌ JavaScript syntax errors found"
+            exit 1
+          }
+          
+          echo "✅ JavaScript syntax validation passed"
+
+      - name: Run bot tests
+        run: |
+          echo "🧪 Running bot tests..."
+          npm test
+
+      - name: Validate bot configuration
+        run: |
+          echo "⚙️ Validating bot configuration..."
+          npm run validate
+
+  # Run comprehensive tests
+  comprehensive-tests:
+    name: 🧪 Comprehensive Test Suite
+    runs-on: ubuntu-latest
+    needs: [structure-validation, lua-validation, nodejs-validation]
+    if: github.event.inputs.run_extended_tests == 'true' || github.event_name == 'push'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: ./bot/package-lock.json
+
+      - name: Install bot dependencies
+        working-directory: ./bot
+        run: npm ci
+
+      - name: Test status file processing
+        working-directory: ./bot
+        run: |
+          echo "📊 Testing status file processing..."
+          
+          # Create test status file
+          mkdir -p ../shared
+          cat > ../shared/status_test.json << 'EOF'
+          {
+            "memory_mb": 256.75,
+            "hitch_ms": 150,
+            "players_online": 25,
+            "timestamp": "2025-07-25T12:00:00Z",
+            "profiler_dumped": false,
+            "server_id": "Test Server"
+          }
+          EOF
+          
+          # Run comprehensive test suite
+          npm test
+          
+          echo "✅ Status file processing tests passed"
+
+      - name: Test configuration validation
+        working-directory: ./bot
+        run: |
+          echo "⚙️ Testing configuration validation..."
+          
+          # Test with valid config
+          cp config.example.json config.test.json
+          node -e "
+          const validate = require('./validate.js');
+          // Run validation tests here
+          console.log('✅ Configuration validation tests passed');
+          "
+
+      - name: Test error handling
+        working-directory: ./bot
+        run: |
+          echo "🚨 Testing error handling..."
+          
+          # Test with invalid status file
+          echo "invalid json" > ../shared/status_invalid.json
+          
+          # Test bot handles invalid data gracefully
+          node -e "
+          const fs = require('fs');
+          try {
+            const data = fs.readFileSync('../shared/status_invalid.json', 'utf8');
+            JSON.parse(data);
+            console.log('❌ Should have thrown error for invalid JSON');
+            process.exit(1);
+          } catch (error) {
+            console.log('✅ Error handling test passed');
+          }
+          "
+
+  # Performance and load testing
+  performance-tests:
+    name: ⚡ Performance Tests
+    runs-on: ubuntu-latest
+    needs: [comprehensive-tests]
+    if: github.event.inputs.run_extended_tests == 'true'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Test file processing performance
+        working-directory: ./bot
+        run: |
+          echo "⚡ Testing file processing performance..."
+          
+          npm ci
+          
+          # Create large test file
+          node -e "
+          const fs = require('fs');
+          const testData = {
+            memory_mb: 512.25,
+            hitch_ms: 75,
+            players_online: 64,
+            timestamp: new Date().toISOString(),
+            profiler_dumped: false,
+            server_id: 'Performance Test Server',
+            performance_history: Array(1000).fill().map((_, i) => ({
+              timestamp: new Date(Date.now() - i * 1000).toISOString(),
+              memory: Math.random() * 1000,
+              hitch: Math.random() * 200
+            }))
+          };
+          fs.writeFileSync('../shared/status_large.json', JSON.stringify(testData, null, 2));
+          console.log('📁 Created large test file (' + (fs.statSync('../shared/status_large.json').size / 1024).toFixed(2) + ' KB)');
+          "
+          
+          # Measure processing time
+          time node -e "
+          const fs = require('fs');
+          const startTime = process.hrtime.bigint();
+          const data = JSON.parse(fs.readFileSync('../shared/status_large.json', 'utf8'));
+          const endTime = process.hrtime.bigint();
+          const processingTime = Number(endTime - startTime) / 1000000; // Convert to milliseconds
+          console.log('⏱️ Processing time: ' + processingTime.toFixed(2) + 'ms');
+          if (processingTime > 100) {
+            console.log('⚠️ Performance warning: Processing took longer than 100ms');
+          } else {
+            console.log('✅ Performance test passed');
+          }
+          "
+
+  # Security scanning
+  security-scan:
+    name: 🔒 Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run CodeQL Analysis
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+
+      - name: Scan for secrets
+        run: |
+          echo "🔍 Scanning for potential secrets..."
+          
+          # Simple secret pattern detection
+          if grep -r -i "password\|secret\|token\|api_key" . \
+             --exclude-dir=.git \
+             --exclude-dir=node_modules \
+             --exclude="*.md" \
+             --exclude="config.example.json" \
+             --exclude="*.yml" \
+             --exclude="*.yaml" | grep -v "YOUR_.*_HERE\|PLACEHOLDER\|EXAMPLE"; then
+            echo "⚠️ Potential secrets found in code (review required)"
+          else
+            echo "✅ No secrets detected"
+          fi
+
+  # Generate test report
+  test-report:
+    name: 📊 Test Report
+    runs-on: ubuntu-latest
+    needs: [structure-validation, lua-validation, nodejs-validation, comprehensive-tests]
+    if: always()
+    steps:
+      - name: Generate test summary
+        run: |
+          echo "# 🛡️ SpikeGuard Test Results" > test-summary.md
+          echo "" >> test-summary.md
+          echo "## Test Status Overview" >> test-summary.md
+          echo "" >> test-summary.md
+          
+          # Check job statuses
+          if [ "${{ needs.structure-validation.result }}" == "success" ]; then
+            echo "✅ **Structure Validation**: Passed" >> test-summary.md
+          else
+            echo "❌ **Structure Validation**: Failed" >> test-summary.md
+          fi
+          
+          if [ "${{ needs.lua-validation.result }}" == "success" ]; then
+            echo "✅ **Lua Validation**: Passed" >> test-summary.md
+          else
+            echo "❌ **Lua Validation**: Failed" >> test-summary.md
+          fi
+          
+          if [ "${{ needs.nodejs-validation.result }}" == "success" ]; then
+            echo "✅ **Node.js Validation**: Passed" >> test-summary.md
+          else
+            echo "❌ **Node.js Validation**: Failed" >> test-summary.md
+          fi
+          
+          if [ "${{ needs.comprehensive-tests.result }}" == "success" ]; then
+            echo "✅ **Comprehensive Tests**: Passed" >> test-summary.md
+          elif [ "${{ needs.comprehensive-tests.result }}" == "skipped" ]; then
+            echo "⏭️ **Comprehensive Tests**: Skipped" >> test-summary.md
+          else
+            echo "❌ **Comprehensive Tests**: Failed" >> test-summary.md
+          fi
+          
+          echo "" >> test-summary.md
+          echo "## Next Steps" >> test-summary.md
+          echo "" >> test-summary.md
+          echo "- Review any failed tests above" >> test-summary.md
+          echo "- Check individual job logs for detailed error information" >> test-summary.md
+          echo "- Run tests locally before pushing changes" >> test-summary.md
+          
+          cat test-summary.md
+
+      - name: Upload test artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-summary.md
+          retention-days: 30

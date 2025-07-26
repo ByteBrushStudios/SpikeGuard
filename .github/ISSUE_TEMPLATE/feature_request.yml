@@ -1,0 +1,193 @@
+name: ✨ Feature Request
+description: Suggest a new feature or enhancement for SpikeGuard
+title: "[FEATURE] "
+labels: ["enhancement", "needs-discussion"]
+assignees: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for suggesting a new feature! Your ideas help make SpikeGuard better for everyone.
+        
+        **💡 Before You Start**: Please check if a similar feature request already exists to avoid duplicates.
+
+  - type: checkboxes
+    id: prerequisites
+    attributes:
+      label: Prerequisites
+      description: Please confirm the following before submitting your feature request
+      options:
+        - label: I have searched existing issues and discussions for similar feature requests
+          required: true
+        - label: I have read the [roadmap](https://github.com/ByteBrushStudios/SpikeGuard#roadmap) to see if this is already planned
+          required: true
+        - label: This feature aligns with SpikeGuard's core purpose of FXServer monitoring and Discord integration
+          required: true
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Feature Category
+      description: Which component would this feature affect?
+      options:
+        - FXServer Lua Resource
+        - Discord Bot
+        - Both Components
+        - Configuration System
+        - Documentation
+        - Developer Tools
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority Level
+      description: How important is this feature to you?
+      options:
+        - Low (Nice to have)
+        - Medium (Would improve workflow)
+        - High (Needed for specific use case)
+        - Critical (Blocking current functionality)
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What problem does this feature solve?
+      placeholder: |
+        Describe the specific problem or limitation you're experiencing.
+        
+        Example: "Currently, there's no way to get alerts when player count drops below a threshold, which makes it hard to know when the server is having connection issues."
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: Describe your ideal solution in detail
+      placeholder: |
+        Provide a detailed description of how you envision this feature working.
+        
+        Include:
+        - User interface changes (commands, config options, etc.)
+        - Expected behavior
+        - Integration points with existing features
+        - Any technical considerations you've thought of
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternative Solutions
+      description: Have you considered any alternative approaches?
+      placeholder: |
+        Describe any alternative solutions or workarounds you've considered.
+        
+        Why do you prefer your proposed solution over these alternatives?
+
+  - type: textarea
+    id: examples
+    attributes:
+      label: Examples & Use Cases
+      description: Provide specific examples of how this feature would be used
+      placeholder: |
+        **Example 1:**
+        - Scenario: Server administrator wants to...
+        - Current behavior: Currently you have to...
+        - With this feature: You would be able to...
+
+        **Example 2:**
+        - Scenario: When monitoring multiple servers...
+        - Expected outcome: The system should...
+
+  - type: textarea
+    id: technical
+    attributes:
+      label: Technical Considerations
+      description: Any technical details, constraints, or implementation ideas?
+      placeholder: |
+        If you have technical knowledge, please share:
+        - Potential implementation approaches
+        - Performance considerations
+        - Compatibility concerns
+        - External dependencies that might be needed
+        - Security implications
+
+  - type: textarea
+    id: mockups
+    attributes:
+      label: Mockups & Visual Examples
+      description: Screenshots, drawings, or code examples showing the feature
+      placeholder: |
+        You can attach images by dragging & dropping, or paste them directly.
+        
+        For code examples:
+        ```lua
+        -- Example Lua code
+        Config.NewFeature = {
+            enabled = true,
+            setting = "value"
+        }
+        ```
+        
+        ```javascript
+        // Example Discord bot usage
+        await interaction.reply({ 
+            content: "New feature result: " + data 
+        });
+        ```
+
+  - type: checkboxes
+    id: impact
+    attributes:
+      label: Impact Assessment
+      description: What impact would this feature have?
+      options:
+        - label: This would benefit all SpikeGuard users
+        - label: This addresses a common use case
+        - label: This would improve performance monitoring capabilities
+        - label: This would enhance Discord integration
+        - label: This would improve developer experience
+        - label: This would improve server administrator workflow
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      description: How would you know this feature is complete and working correctly?
+      placeholder: |
+        Define specific, testable criteria for when this feature is "done":
+        
+        - [ ] Configuration option added to enable/disable the feature
+        - [ ] Feature works correctly with existing monitoring
+        - [ ] Discord notifications include new data
+        - [ ] Documentation updated with usage examples
+        - [ ] No performance impact on existing functionality
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution
+      description: Would you be willing to help implement this feature?
+      options:
+        - label: I am willing to submit a pull request to implement this feature
+        - label: I can help with testing and validation
+        - label: I can help with documentation
+        - label: I can provide additional technical details if needed
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional Context
+      description: Anything else that would help us understand this feature request?
+      placeholder: |
+        - Links to similar features in other tools
+        - Community feedback or discussions
+        - Timeline considerations
+        - Related feature requests

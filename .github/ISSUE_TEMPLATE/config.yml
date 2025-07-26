@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🔒 Security Vulnerability
+    url: mailto:security@bytebrush.dev
+    about: Please report security vulnerabilities privately via email
+  - name: 💬 Discord Community
+    url: https://discord.gg/spikeguard
+    about: Join our Discord server for real-time discussions and community support
+  - name: 📖 Documentation
+    url: https://github.com/ByteBrushStudios/SpikeGuard#readme
+    about: Check the comprehensive README for setup guides and troubleshooting
+  - name: 🚀 Feature Discussions
+    url: https://github.com/ByteBrushStudios/SpikeGuard/discussions
+    about: Discuss ideas and proposals with the community before creating feature requests

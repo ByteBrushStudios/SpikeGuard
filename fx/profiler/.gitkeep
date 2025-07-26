@@ -1,0 +1,2 @@
+# This file ensures the profiler directory is tracked by git
+# Profiler dump files will be generated here automatically

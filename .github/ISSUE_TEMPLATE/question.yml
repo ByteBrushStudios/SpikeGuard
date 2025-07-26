@@ -1,0 +1,146 @@
+name: ❓ Question/Support
+description: Ask a question or get help with SpikeGuard
+title: "[QUESTION] "
+labels: ["question", "support"]
+assignees: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Need help with SpikeGuard? We're here to assist! Please provide as much detail as possible so we can help you effectively.
+        
+        **💡 Quick Check**: Before asking, please check if your question is answered in the [FAQ section](https://github.com/ByteBrushStudios/SpikeGuard#faq) or existing discussions.
+
+  - type: checkboxes
+    id: prerequisites
+    attributes:
+      label: Prerequisites
+      description: Please confirm you've checked these resources first
+      options:
+        - label: I have read the README.md documentation
+          required: true
+        - label: I have searched existing issues and discussions
+          required: true
+        - label: I have checked the troubleshooting guide
+          required: true
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Question Category
+      description: What area does your question relate to?
+      options:
+        - Installation & Setup
+        - Configuration
+        - FXServer Integration
+        - Discord Bot Setup
+        - Performance Monitoring
+        - Troubleshooting
+        - Best Practices
+        - Feature Usage
+        - Development/Customization
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: question
+    attributes:
+      label: Your Question
+      description: What would you like to know?
+      placeholder: |
+        Please be specific and provide context about what you're trying to accomplish.
+        
+        Good examples:
+        - "How do I configure SpikeGuard to monitor memory usage every 10 seconds instead of 30?"
+        - "What's the best way to set up alerts for multiple FXServer instances?"
+        - "I'm getting permission errors when the bot tries to send messages - how do I fix this?"
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Context & Environment
+      description: Tell us about your setup and what you've tried
+      placeholder: |
+        **Your Setup:**
+        - FXServer version: 
+        - Operating System: 
+        - SpikeGuard version: 
+        - Discord.js version (if applicable): 
+
+        **What you've tried:**
+        - Steps you've already taken
+        - Solutions you've attempted
+        - Error messages you've encountered
+
+        **Goal:**
+        - What you're ultimately trying to achieve
+        - Any specific requirements or constraints
+    validations:
+      required: true
+
+  - type: textarea
+    id: config
+    attributes:
+      label: Relevant Configuration
+      description: Share your configuration files (remove sensitive data!)
+      placeholder: |
+        **FXServer resource config:**
+        ```lua
+        -- Paste relevant parts of your fxmanifest.lua or config
+        ```
+
+        **Discord bot config:**
+        ```json
+        {
+          "monitoring": {
+            "checkInterval": 2000
+          },
+          "thresholds": {
+            "memory": { "warning": 600 }
+          }
+        }
+        ```
+      render: yaml
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error Messages or Logs
+      description: Include any relevant error messages or console output
+      placeholder: |
+        If you're experiencing issues, please include:
+        - Console error messages
+        - FXServer logs
+        - Discord bot error output
+        - Any other relevant log information
+
+        **Remember to remove sensitive information** like tokens, IPs, etc.
+      render: shell
+
+  - type: checkboxes
+    id: help_type
+    attributes:
+      label: Type of Help Needed
+      description: What kind of assistance are you looking for?
+      options:
+        - label: Step-by-step guidance
+        - label: Troubleshooting specific error
+        - label: Best practices recommendation
+        - label: Configuration examples
+        - label: Performance optimization
+        - label: Integration with other tools
+        - label: Custom development assistance
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional Information
+      description: Anything else that might help us answer your question?
+      placeholder: |
+        - Screenshots showing the issue
+        - Links to related discussions
+        - Specific use case details
+        - Timeline requirements
