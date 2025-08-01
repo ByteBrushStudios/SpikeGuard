@@ -7,17 +7,16 @@ rdr3_warning 'I acknowledge that this is a prerelease build of RedM, and I am aw
 repository 'https://github.com/ByteBrushStudios/SpikeGuard'
 version '1.0.0'
 
--- Server Scripts Only (this is a server-side monitoring tool)
 server_scripts {
     'config.lua',
     'modules/version.lua',
     'modules/performance.lua',
     'modules/profiler.lua',
     'modules/filemanager.lua',
+    'monitors/resources.lua',
     'main.lua'
 }
 
--- Server data files
 server_exports {
     'GetMemoryUsage',
     'GetHitchWarning', 
@@ -26,14 +25,13 @@ server_exports {
     'GetServerMetrics',
     'ForceProfilerDump',
     'GetVersionInfo',
-    'GetPerformanceState'
+    'GetPerformanceState',
+    'ReportHitch'
 }
 
--- Metadata
 lua54 'yes'
 use_experimental_fxv2_oal 'yes'
 
--- Provide information about what this resource does
 provides {
     'performance-monitoring',
     'server-diagnostics',

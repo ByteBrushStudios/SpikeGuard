@@ -74,4 +74,5 @@ resources/
 
 # Other ignored directories
 ignored/
-docs/
+./docs/
+/docs/**

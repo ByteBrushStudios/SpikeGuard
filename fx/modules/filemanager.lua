@@ -31,6 +31,19 @@ local function EnsureDirectoryExists(dirPath)
         os.execute('mkdir "' .. dirPath .. '" 2>nul') -- Windows
         os.execute('mkdir -p "' .. dirPath .. '" 2>/dev/null') -- Linux
     end)
+    
+    -- Try to write a test file to verify directory is writable
+    if success then
+        local testFile = dirPath .. Config.Platform.FilePathSeparator .. "test_write.tmp"
+        local file = io.open(testFile, 'w')
+        if file then
+            file:write("test")
+            file:close()
+            os.remove(testFile) -- Clean up test file
+            return true
+        end
+    end
+    
     return success
 end
 
@@ -50,13 +63,26 @@ function FileManager.WriteStatusFile(statusData)
     -- Ensure shared directory exists
     local sharedDir = string.match(Config.StatusFile, "(.+)/[^/]*$") or string.match(Config.StatusFile, "(.+)\\[^\\]*$") or "shared"
     EnsureDirectoryExists(sharedDir)
-    
+
+    -- Check if file exists before writing (for logging creation)
+    local fileExists = false
+    local file = io.open(Config.StatusFile, 'r')
+    if file then fileExists = true; file:close() end
+
     -- Write status file
     local success = SafeWriteFile(Config.StatusFile, jsonString)
-    
+
     if success then
         if Config.Debug then
             print(string.format("^2[SpikeGuard]^7 Status file updated: %s", Config.StatusFile))
+        end
+        if not fileExists then
+            FileManager.WriteLogEntry({
+                type = "info",
+                timestamp = statusData.timestamp,
+                message = "Status file created",
+                path = Config.StatusFile
+            })
         end
         
         -- Trigger event for successful write
@@ -222,30 +248,54 @@ end
 
 function FileManager.CreateDirectoryStructure()
     local directories = {
-        string.match(Config.StatusFile, "(.+)/[^/]*$") or string.match(Config.StatusFile, "(.+)\\[^\\]*$") or "shared",
-        Config.ProfilerDir,
-        GetResourcePath(GetCurrentResourceName()) .. "/../logs"
+        Config.Directories.Shared,
+        Config.Directories.Profiler,
+        Config.Directories.Logs
     }
     
     local created = 0
+    local failures = {}
+    
     for _, dir in ipairs(directories) do
         if EnsureDirectoryExists(dir) then
             created = created + 1
             if Config.Debug then
-                print(string.format("^2[SpikeGuard]^7 Directory ensured: %s", dir))
+                print(string.format("^2[SpikeGuard]^7 Directory created/verified: %s", dir))
             end
+        else
+            table.insert(failures, dir)
+            print(string.format("^1[SpikeGuard ERROR]^7 Failed to create/verify directory: %s", dir))
         end
     end
     
-    return created
+    if #failures > 0 then
+        print("^1[SpikeGuard WARNING]^7 Some directories could not be created or accessed:")
+        for _, dir in ipairs(failures) do
+            print(string.format("  - %s", dir))
+        end
+        print("^1[SpikeGuard WARNING]^7 Functionality may be limited. Check permissions and path validity.")
+    end
+    
+    return created, failures
 end
 
 function FileManager.Initialize()
-    print("^2[SpikeGuard]^7 File Manager initialized")
+    print("^2[SpikeGuard]^7 File Manager initializing...")
     
     -- Create directory structure
-    local dirsCreated = FileManager.CreateDirectoryStructure()
-    print(string.format("^2[SpikeGuard]^7 Directory structure verified (%d paths)", dirsCreated))
+    local dirsCreated, failures = FileManager.CreateDirectoryStructure()
+    print(string.format("^2[SpikeGuard]^7 Directory structure verified (%d paths created/checked)", dirsCreated))
+    
+    -- Add an initial log entry
+    FileManager.WriteLogEntry({
+        type = "info",
+        message = "SpikeGuard File Manager initialized",
+        timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ"),
+        details = {
+            directories_checked = dirsCreated,
+            directory_failures = #failures
+        }
+    })
     
     -- Validate paths
     local stats = FileManager.GetFileStats()
@@ -255,6 +305,57 @@ function FileManager.Initialize()
     
     print(string.format("^2[SpikeGuard]^7 Status file path: %s", Config.StatusFile))
     print(string.format("^2[SpikeGuard]^7 Profiler directory: %s", Config.ProfilerDir))
+    print(string.format("^2[SpikeGuard]^7 Logs directory: %s", Config.LogsDir))
+end
+
+-- Add a new function to write log entries
+function FileManager.WriteLogEntry(logData)
+    -- Ensure logs directory exists
+    EnsureDirectoryExists(Config.LogsDir)
+    
+    -- Format timestamp if not provided
+    if not logData.timestamp then
+        logData.timestamp = os.date(Config.LogFormat.TimeFormat)
+    end
+    
+    -- Add version info
+    if not logData.version then
+        logData.version = GetResourceMetadata(GetCurrentResourceName(), "version", 0) or "unknown"
+    end
+    
+    -- Create log filename with date
+    local dateStr = os.date(Config.LogFormat.DateFormat)
+    local logFilename = Config.LogsDir .. Config.LogFormat.Prefix .. dateStr .. Config.LogFormat.Extension
+    
+    -- Format log entry
+    -- Format depends on the structure you expect in your logs
+    local logEntry
+    
+    if type(logData) == "string" then
+        -- Simple string log
+        logEntry = string.format("[%s] %s\n", os.date(Config.LogFormat.TimeFormat), logData)
+    else
+        -- Structured log as JSON
+        local jsonData = json.encode(logData)
+        logEntry = jsonData .. "\n"
+    end
+    
+    -- Try to append to log file
+    local success = pcall(function()
+        local file = io.open(logFilename, 'a+')
+        if file then
+            file:write(logEntry)
+            file:close()
+            return true
+        end
+        return false
+    end)
+    
+    if Config.Debug and success then
+        print(string.format("^2[SpikeGuard]^7 Log entry written to %s", logFilename))
+    end
+    
+    return success
 end
 
 return FileManager

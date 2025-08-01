@@ -15,6 +15,9 @@
 
 </div>
 
+> [!CAUTION]
+> This resource is not yet ready for production use and is only public at this stage for transparency. Please check back soon for the full release :D
+
 ---
 
 ## 🌟 Overview

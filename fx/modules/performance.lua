@@ -10,15 +10,26 @@ local consecutiveHitches = 0
 local performanceHistory = {}
 local maxHistorySize = 100
 
+-- Hitch warning polling state
+local lastWarningMsg = ""
+local lastHitchDetected = 0
+
+local lastTickTime = GetGameTimer()
+local lastMeasuredHitch = 0
+
 -- Performance data collection functions
 function PerformanceMonitor.GetMemoryUsage()
     local memoryUsage = collectgarbage("count") / 1024 -- Convert KB to MB
     return math.floor(memoryUsage * 100) / 100 -- Round to 2 decimal places
 end
 
+-- Replace GetHitchWarning with real measurement:
 function PerformanceMonitor.GetHitchWarning()
-    local hitch = GetConvarInt("hitch", 0)
-    return hitch
+    local now = GetGameTimer()
+    local interval = now - lastTickTime
+    lastTickTime = now
+    lastMeasuredHitch = interval
+    return interval
 end
 
 function PerformanceMonitor.GetPlayersCount()
@@ -233,11 +244,76 @@ function PerformanceMonitor.ResetState()
     print("^2[SpikeGuard]^7 Performance monitor state reset")
 end
 
+function PerformanceMonitor.SetupHitchCapture()
+    -- Create a thread that can be called from the server to report hitches
+    RegisterServerEvent('hitch:reported')
+    AddEventHandler('hitch:reported', function(hitchTime)
+        _G.lastThreadHitch = tonumber(hitchTime) or 0
+        
+        if Config.Debug then
+            print(string.format("^3[SpikeGuard]^7 Thread hitch detected: %dms", _G.lastThreadHitch))
+        end
+        
+        -- Check if we need to perform an immediate profiler dump for severe hitches
+        if _G.lastThreadHitch >= Config.Thresholds.CriticalHitch then
+            -- Force a cycle to capture this immediately
+            TriggerEvent('spikeguard:hitchDetected', _G.lastThreadHitch)
+        end
+    end)
+    
+    -- Initialize global variable
+    _G.lastThreadHitch = 0
+end
+
+-- Fallback for GetLastWarningMessage if not defined by the environment
+if not GetLastWarningMessage then
+    function GetLastWarningMessage()
+        return ""
+    end
+end
+
+-- Poll for native hitch warnings in a background thread
+function PerformanceMonitor.StartHitchPolling()
+    CreateThread(function()
+        while true do
+            Wait(1000)
+            local msg = GetLastWarningMessage and GetLastWarningMessage() or ""
+            if msg ~= "" and msg ~= lastWarningMsg then
+                local hitch = msg:match("hitch warning: timer interval of (%d+) milliseconds")
+                if hitch then
+                    local hitchValue = tonumber(hitch)
+                    if hitchValue and hitchValue > 0 then
+                        lastHitchDetected = hitchValue
+                        _G.lastThreadHitch = hitchValue
+                        TriggerEvent('spikeguard:hitchDetected', hitchValue)
+                        if Config.Debug then
+                            print(string.format("^3[SpikeGuard]^7 Native hitch detected: %dms", hitchValue))
+                        end
+                    end
+                end
+                lastWarningMsg = msg
+            end
+        end
+    end)
+end
+
+-- Allow external scripts to report hitches
+function PerformanceMonitor.ReportHitch(hitchValue)
+    hitchValue = tonumber(hitchValue) or 0
+    if hitchValue > 0 then
+        _G.lastThreadHitch = hitchValue
+        TriggerEvent('spikeguard:hitchDetected', hitchValue)
+        if Config.Debug then
+            print(string.format("^3[SpikeGuard]^7 External hitch reported: %dms", hitchValue))
+        end
+    end
+end
+
 function PerformanceMonitor.Initialize()
     print("^2[SpikeGuard]^7 Performance Monitor initialized")
     print(string.format("^2[SpikeGuard]^7 History size limit: %d entries", maxHistorySize))
-    
-    -- Trigger garbage collection to get clean baseline
+    PerformanceMonitor.SetupHitchCapture()
+    PerformanceMonitor.StartHitchPolling()
     collectgarbage("collect")
 end
 
